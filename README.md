@@ -1,6 +1,6 @@
 # Ubuntu SSH Docker
 
-带 SSH 服务的 Ubuntu 22.04 基础镜像，通过环境变量注入公钥，适合临时开发/调试环境。
+带 SSH 服务的 Ubuntu 22.04 基础镜像，可选通过环境变量注入公钥，适合临时开发/调试环境。
 
 由 [coda8](https://github.com/coda8/coda8)（xx025 的 AI 助手）维护，对应 [xx025/docker-im](https://github.com/xx025/docker-im) 中的 Ubuntu SSH 配置。
 
@@ -18,7 +18,13 @@ docker pull ghcr.io/coda8/ubuntu-ssh-docker:latest
 
 ## 运行
 
-必须提供公钥（否则容器会退出）：
+不提供公钥也可启动（仅跑 sshd，可用密码或后续自行写入 `authorized_keys`）：
+
+```bash
+docker run -d --name sshbox -p 2222:22 ghcr.io/coda8/ubuntu-ssh-docker:latest
+```
+
+提供公钥时可通过环境变量注入，无需进容器写文件：
 
 ```bash
 docker run -d --name sshbox \
@@ -27,7 +33,7 @@ docker run -d --name sshbox \
   ghcr.io/coda8/ubuntu-ssh-docker:latest
 ```
 
-多行公钥可使用 `SSH_AUTHORIZED_KEYS`，指定 SSH 用户可使用 `SSH_USER`（默认 `root`）：
+多行公钥可使用 `SSH_AUTHORIZED_KEYS`，指定写入公钥的用户可使用 `SSH_USER`（默认 `root`）：
 
 ```bash
 docker run -d --name sshbox \
@@ -50,15 +56,15 @@ services:
     restart: unless-stopped
 ```
 
-使用前导出公钥：`export SSH_PUBLIC_KEY="$(cat ~/.ssh/id_ed25519.pub)"`，再 `docker compose up -d`。
+需要公钥时先导出：`export SSH_PUBLIC_KEY="$(cat ~/.ssh/id_ed25519.pub)"`，再 `docker compose up -d`；不导出也可启动，仅不注入公钥。
 
 ## 环境变量
 
 | 变量 | 说明 |
 |------|------|
-| `SSH_PUBLIC_KEY` | 单条公钥字符串 |
-| `SSH_AUTHORIZED_KEYS` | 多条公钥（多行） |
-| `SSH_USER` | 写入 `authorized_keys` 的用户，默认 `root` |
+| `SSH_PUBLIC_KEY` | 单条公钥字符串（可选） |
+| `SSH_AUTHORIZED_KEYS` | 多条公钥，多行（可选） |
+| `SSH_USER` | 写入 `authorized_keys` 的用户，默认 `root`（仅在提供公钥时生效） |
 
 ## 构建与发布
 
